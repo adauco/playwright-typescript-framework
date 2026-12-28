@@ -1,21 +1,26 @@
-import { test, expect } from '@playwright/test';
-import { LoginPage } from '../pages/login.page';
+import { test, expect } from '../fixtures/test.fixture';
+import {
+  validCredentials,
+  invalidCredentials,
+} from '../test-data/login.data';
 
 test.describe('Login functionality', () => {
-  let loginPage: LoginPage;
 
-  test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    await loginPage.navigate();
-  });
+  test('Successful login', async ({ page, loginPage }) => {
+    await loginPage.login(
+        validCredentials.username,
+        validCredentials.password
+    );
 
-  test('Successful login', async ({ page }) => {
-    await loginPage.login('standard_user', 'secret_sauce');
     await expect(page).toHaveURL(/inventory.html/);
   });
 
-  test('Invalid password', async () => {
-    await loginPage.login('standard_user', 'wrong_password');
-    await expect(loginPage.errorMessage).toBeVisible();
-  });
+  for (const data of invalidCredentials) {
+    test(data.name, async ({ loginPage }) => {
+      await loginPage.login(data.username, data.password);
+
+      await expect(loginPage.errorMessage)
+          .toContainText(data.error);
+    });
+  }
 });
